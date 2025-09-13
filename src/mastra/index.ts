@@ -12,6 +12,7 @@ import { reelsWorkflow } from './workflows/reels-workflow';
 import { fixedReelsWorkflow } from './workflows/fixed-reels-workflow';
 import { properReelsWorkflow } from './workflows/proper-reels-workflow';
 import { cleanReelsWorkflow } from './workflows/clean-reels-workflow';
+import { testReelsWorkflow } from './workflows/test-reels-workflow';
 import 'dotenv/config';
 import fs from 'fs';
 import path from 'path';
@@ -34,6 +35,7 @@ export const mastra = new Mastra({
     fixedReelsWorkflow,
     properReelsWorkflow,
     cleanReelsWorkflow,
+    testReelsWorkflow,
   },
   storage: sharedStorage, // Enable shared storage for memory
   logger: new PinoLogger({
@@ -53,43 +55,59 @@ export const mastra = new Mastra({
         method: "POST",
         handler: async (c) => {
           try {
-            const { text } = await c.req.json();
+            const { text, style } = await c.req.json();
             
             if (!text) {
               return c.json({ error: "Text is required" }, 400);
             }
 
-            console.log(`🌐 API: Generating reel for text: "${text.substring(0, 50)}..."`);
+            console.log(`🌐 API: Generating reel for text: "${text.substring(0, 50)}..." with style: ${style || 'auto'}`);
             
-            // Use your existing function!
-            const result = await generateReelsFromText(text);
+            // Use the existing function that handles the workflow properly
+            const result = await generateReelsFromText(text, style);
             
             // Extract the video path from the result
             let videoPath = null;
-            if (result && typeof result === 'object' && 'result' in result) {
-              try {
+            
+            try {
+              // Try to parse the nested result structure
+              if (result && typeof result === 'object' && 'result' in result) {
                 const parsedResult = JSON.parse((result as any).result);
                 if (parsedResult && parsedResult.text) {
                   const finalResult = JSON.parse(parsedResult.text);
                   videoPath = finalResult.stitchedPath;
                 }
-              } catch (e) {
-                console.log('Could not parse result, using fallback');
+              }
+            } catch (e) {
+              console.log('Could not parse nested result, trying fallback');
+            }
+            
+            // Fallback: Check for the final_reel.mp4 file
+            if (!videoPath) {
+              const fs = await import('fs');
+              const finalReelPath = '/Users/yashpoddar/comma-capital-reels-generator/.mastra/output/final-reels/final_reel.mp4';
+              
+              if (fs.existsSync(finalReelPath)) {
+                videoPath = finalReelPath;
+                console.log('Found video at fallback path:', videoPath);
               }
             }
             
-            // The file serving endpoint handles multiple paths automatically
+            if (!videoPath) {
+              return c.json({ 
+                error: "Failed to find generated video", 
+                success: false 
+              }, 500);
+            }
             
-            // Generate the public URL for the video
-            const videoUrl = videoPath ? 
-              `${c.req.header('host') ? `http://${c.req.header('host')}` : 'http://localhost:3000'}/files/${path.basename(videoPath)}` : 
-              null;
+            // Extract just the filename
+            const filename = path.basename(videoPath);
+            const videoUrl = `/files/${filename}`;
             
             return c.json({
               success: true,
               message: "Reel generated successfully!",
-              videoUrl: videoUrl,
-              result: result
+              videoUrl: videoUrl
             });
             
           } catch (error: any) {
@@ -147,13 +165,31 @@ export const mastra = new Mastra({
       
       // Health check endpoint
       registerApiRoute("/health", {
-        method: "GET", 
+        method: "GET",
         handler: async (c) => {
-          return c.json({ 
-            status: "healthy", 
+          return c.json({
+            status: "healthy",
             timestamp: Date.now(),
-            message: "AI Reels Generator API is running!" 
+            message: "AI Reels Generator API is running!"
           });
+        },
+      }),
+      
+      // Serve frontend
+      registerApiRoute("/", {
+        method: "GET",
+        handler: async (c) => {
+          const fs = await import('fs');
+          // Use absolute path to ensure we find the file
+          const frontendPath = '/Users/yashpoddar/comma-capital-reels-generator/frontend/index.html';
+          
+          try {
+            const html = fs.readFileSync(frontendPath, 'utf-8');
+            return c.html(html);
+          } catch (error) {
+            console.error('Error reading frontend file:', error);
+            return c.text('Error loading frontend', 500);
+          }
         },
       }),
     ],
@@ -166,10 +202,16 @@ export * from './schemas/reels-schema';
 // Export memory configuration
 export * from './memory-config';
 
+// Export style system
+export * from './styles';
+
 // Export convenience function for complete pipeline
-export async function generateReelsFromText(text: string) {
+export async function generateReelsFromText(text: string, style?: string) {
   console.log('🎬 Starting PROPER SINGLE REEL workflow pipeline...');
   console.log(`📝 Input text: "${text.substring(0, 100)}..."`);
+  if (style) {
+    console.log(`🎨 Visual style: ${style}`);
+  }
   console.log(`🎯 CREDIT SAFETY: This will generate exactly 1 audio + 1 image + 1 video + 1 final reel`);
   console.log(`✨ PROPER APPROACH: Using agents with getStepResult() for structured data access`);
   
@@ -179,7 +221,7 @@ export async function generateReelsFromText(text: string) {
     
     console.log(`🚀 Starting PROPER workflow execution...`);
     const result = await run.start({
-      inputData: { text }
+      inputData: { text, style }
     });
     
     console.log('✅ PROPER Pipeline completed successfully!');
@@ -189,6 +231,37 @@ export async function generateReelsFromText(text: string) {
     
   } catch (error: any) {
     console.error('❌ PROPER Pipeline failed:', error);
+    console.error('❌ Error type:', typeof error);
+    console.error('❌ Error message:', error.message);
+    throw error;
+  }
+}
+
+// Export test function that only generates voice and image (no video)
+export async function testGenerateReels(text: string, style?: string) {
+  console.log('🧪 Starting TEST workflow (voice + image only)...');
+  console.log(`📝 Input text: "${text.substring(0, 100)}..."`);
+  if (style) {
+    console.log(`🎨 Visual style: ${style}`);
+  }
+  console.log(`💰 COST SAVINGS: This will only generate audio + image (no video/stitch)`);
+  console.log(`✨ Perfect for testing styles and prompts`);
+  
+  try {
+    console.log(`🔄 Creating TEST workflow run...`);
+    const run = await testReelsWorkflow.createRunAsync();
+    
+    console.log(`🚀 Starting TEST workflow execution...`);
+    const result = await run.start({
+      inputData: { text, style }
+    });
+    
+    console.log('✅ TEST workflow completed successfully!');
+    console.log(`📊 Result:`, result);
+    return result;
+    
+  } catch (error: any) {
+    console.error('❌ TEST workflow failed:', error);
     console.error('❌ Error type:', typeof error);
     console.error('❌ Error message:', error.message);
     throw error;

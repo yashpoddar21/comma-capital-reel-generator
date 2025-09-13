@@ -13,12 +13,16 @@ const imageGenerationStep = createStep(imageAgent);
 const videoGenerationStep = createStep(videoAgent);
 const stitchStep = createStep(stitchAgent);
 
+// Store the original workflow input for access throughout the pipeline
+let workflowStyle: string | undefined;
+
 // Create the proper reels workflow that uses getStepResult
 export const properReelsWorkflow = createWorkflow({
   id: 'proper-reels-workflow',
-  description: 'AI reels generation pipeline with proper step result handling',
+  description: 'AI reels generation pipeline with proper step result handling and style support',
   inputSchema: z.object({
     text: z.string(),
+    style: z.string().optional().describe('Visual style for the reel (e.g., Cinematic, Anime, Cyberpunk)'),
   }),
   outputSchema: z.object({
     result: z.string(),
@@ -28,6 +32,10 @@ export const properReelsWorkflow = createWorkflow({
   // Step 1: Generate voice narration
   .map(async ({ inputData }) => {
     console.log(`🔍 PROPER WORKFLOW: Starting with input:`, inputData);
+    if (inputData.style) {
+      console.log(`🎨 Style requested: ${inputData.style}`);
+      workflowStyle = inputData.style; // Store style for later use
+    }
     return {
       prompt: `Create a single 10-15 second reel from this text: ${inputData.text}`
     };
@@ -41,6 +49,9 @@ export const properReelsWorkflow = createWorkflow({
     // Get the voice result to extract the actual text
     const voiceResult = getStepResult(voiceGenerationStep);
     let voiceText = inputData.text; // Use original input as fallback
+    
+    // Use the stored workflow style
+    const style = workflowStyle;
     
     // Try to extract the actual narration text with robust JSON parsing
     if (voiceResult && typeof voiceResult === 'object' && 'text' in voiceResult) {
@@ -67,8 +78,14 @@ export const properReelsWorkflow = createWorkflow({
       }
     }
     
+    // Build prompt with style information if provided
+    let prompt = `Create a single engaging 9:16 background image for this narration: "${voiceText}"`;
+    if (style) {
+      prompt += ` in ${style} style`;
+    }
+    
     return {
-      prompt: `Create a single engaging 9:16 background image for this narration: "${voiceText}"`
+      prompt: prompt
     };
   })
   .then(imageGenerationStep)

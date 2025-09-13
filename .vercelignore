@@ -1,0 +1,11 @@
+node_modules
+.git
+.env
+*.log
+generated-audio
+generated-images
+generated-videos
+final-reels
+test-metadata
+mastra-memory.db
+.DS_Store

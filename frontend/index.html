@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Reel Generator - Create Stunning Video Reels</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            max-width: 800px;
+            width: 100%;
+            padding: 40px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 40px;
+            font-size: 1.1em;
+        }
+
+        .input-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 600;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            resize: vertical;
+            min-height: 120px;
+            transition: border-color 0.3s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        select {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            background: white;
+            cursor: pointer;
+            transition: border-color 0.3s;
+        }
+
+        select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .generate-btn {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .generate-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .generate-btn:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin-top: 30px;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .result {
+            display: none;
+            margin-top: 40px;
+            text-align: center;
+        }
+
+        .result.active {
+            display: block;
+        }
+
+        .result h3 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        video {
+            width: 100%;
+            max-width: 360px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .error {
+            display: none;
+            background: #fee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .error.active {
+            display: block;
+        }
+
+        .styles-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .style-chip {
+            padding: 8px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 20px;
+            background: white;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.3s;
+            font-size: 14px;
+        }
+
+        .style-chip:hover {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .style-chip.selected {
+            border-color: #667eea;
+            background: #667eea;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎬 AI Reel Generator</h1>
+        <p class="subtitle">Transform your ideas into stunning video reels with AI-powered styles</p>
+
+        <div class="input-group">
+            <label for="text">What's your story?</label>
+            <textarea 
+                id="text" 
+                placeholder="Example: The future of AI is here, where creativity meets technology..."
+                maxlength="200"
+            ></textarea>
+            <small style="color: #999; display: block; margin-top: 5px;">Max 200 characters for best results</small>
+        </div>
+
+        <div class="input-group">
+            <label for="style">Choose a visual style (or let AI decide)</label>
+            <select id="style">
+                <option value="">🤖 Auto-detect best style</option>
+                <option value="Cinematic">🎥 Cinematic - Hollywood quality</option>
+                <option value="Anime">🎌 Anime - Japanese animation</option>
+                <option value="Cyberpunk">🌃 Cyberpunk - Futuristic neon</option>
+                <option value="Fantasy">🐉 Fantasy - Magical worlds</option>
+                <option value="Photorealistic">📸 Photorealistic - Ultra real</option>
+                <option value="Watercolor">🎨 Watercolor - Soft artistic</option>
+                <option value="Comic Book">💥 Comic Book - Bold graphics</option>
+                <option value="Noir">🕵️ Noir - Dark dramatic</option>
+                <option value="Minimalist">⚪ Minimalist - Clean simple</option>
+                <option value="Retro 80s">🕹️ Retro 80s - Synthwave</option>
+                <option value="Studio Ghibli">🌸 Studio Ghibli - Whimsical</option>
+                <option value="Abstract">🎭 Abstract - Artistic</option>
+                <option value="Steampunk">⚙️ Steampunk - Victorian sci-fi</option>
+                <option value="Documentary">📹 Documentary - Realistic</option>
+                <option value="Pixar">🧸 Pixar - 3D animated</option>
+            </select>
+        </div>
+
+        <button class="generate-btn" onclick="generateReel()">
+            Generate My Reel ✨
+        </button>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Creating your masterpiece... (60-90 seconds)</p>
+            <p style="color: #999; margin-top: 10px;">AI is generating voice, image, video, and stitching them together</p>
+        </div>
+
+        <div class="error" id="error"></div>
+
+        <div class="result" id="result">
+            <h3>🎉 Your Reel is Ready!</h3>
+            <video id="videoPlayer" controls></video>
+            <p style="margin-top: 20px;">
+                <button class="generate-btn" onclick="location.reload()">Create Another Reel</button>
+            </p>
+        </div>
+    </div>
+
+    <script>
+        async function generateReel() {
+            const text = document.getElementById('text').value.trim();
+            const style = document.getElementById('style').value;
+            
+            if (!text) {
+                showError('Please enter some text for your reel');
+                return;
+            }
+
+            // Hide previous results/errors
+            document.getElementById('result').classList.remove('active');
+            document.getElementById('error').classList.remove('active');
+            
+            // Show loading
+            document.getElementById('loading').classList.add('active');
+            document.querySelector('.generate-btn').disabled = true;
+
+            try {
+                // Use relative URL for Vercel deployment
+                const apiUrl = window.location.hostname === 'localhost' 
+                    ? 'http://localhost:3000/generate-reel' 
+                    : '/api/generate-reel';
+                
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ text, style })
+                });
+
+                const data = await response.json();
+
+                if (data.success && data.videoUrl) {
+                    // Show video
+                    document.getElementById('videoPlayer').src = data.videoUrl;
+                    document.getElementById('result').classList.add('active');
+                } else {
+                    showError(data.error || 'Failed to generate reel');
+                }
+            } catch (error) {
+                showError('Connection error. Make sure the server is running (npm run dev)');
+            } finally {
+                document.getElementById('loading').classList.remove('active');
+                document.querySelector('.generate-btn').disabled = false;
+            }
+        }
+
+        function showError(message) {
+            const errorEl = document.getElementById('error');
+            errorEl.textContent = '❌ ' + message;
+            errorEl.classList.add('active');
+        }
+
+        // Enter key to generate
+        document.getElementById('text').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                generateReel();
+            }
+        });
+    </script>
+</body>
+</html>
