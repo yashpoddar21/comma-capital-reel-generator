@@ -32,15 +32,7 @@ AFTER CALLING TOOL: Log "✅ AUDIO GENERATION COMPLETE"
 
 4. Return the EXACT result from voiceGenerationTool - do NOT reformat it:
 
-CRITICAL: Return the tool result directly. The tool returns:
-{
-  "audioPath": "/absolute/path/to/single_reel_timestamp.mp3",
-  "duration": 12,
-  "success": true,
-  "text": "Generated script text",
-  "fileSize": 156789,
-  "voiceId": "21m00Tcm4TlvDq8ikWAM"
-}
+CRITICAL: Return the tool result directly. The tool returns structured JSON with the actual file paths and metadata.
 
 IMPORTANT:
 - Always use the voiceGenerationTool for actual TTS generation

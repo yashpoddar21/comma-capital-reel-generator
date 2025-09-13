@@ -19,6 +19,7 @@ export const voiceGenerationTool = createTool({
     audioPath: z.string().describe('Path to generated MP3 file'),
     duration: z.number().describe('Audio duration in seconds (estimated)'),
     success: z.boolean().describe('Whether generation succeeded'),
+    text: z.string().describe('The actual narration text that was converted to speech'),
     chunkIndex: z.number().describe('Corresponding chunk index'),
     fileSize: z.number().describe('File size in bytes'),
   }),
@@ -90,6 +91,7 @@ export const voiceGenerationTool = createTool({
         audioPath: audioPath,
         duration: estimatedDuration,
         success: true,
+        text: text, // Include the actual narration text
         chunkIndex: chunkIndex,
         fileSize: fileSize,
       };

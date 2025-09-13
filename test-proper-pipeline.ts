@@ -2,7 +2,7 @@ import 'dotenv/config';
 import { generateReelsFromText } from './src/mastra/index';
 
 async function testProperPipeline() {
-  console.log('🎬 Testing VILLAGE LIFE Reels Generation Pipeline...');
+  console.log('🎬 Testing NEW YORK Reels Generation Pipeline...');
   console.log('');
   console.log('This will test: Text → Voice → Image → Video → PROPER Stitching → Final Reel');
   console.log('✅ NEW: Using getStepResult() to access actual tool outputs');
@@ -10,14 +10,14 @@ async function testProperPipeline() {
   console.log('🎯 CREDIT SAFETY: Testing SINGLE REEL generation only (1 audio + 1 image + 1 video)');
   console.log('');
 
-  const inputText = `Life in a small village moves at a different pace than the bustling city.
+  const inputText = `The city that never sleeps comes alive with endless possibilities and dreams.
     
-    Here, neighbors know each other by name, and children play in the streets until sunset.
-    The local bakery opens at dawn, filling the air with the scent of fresh bread.
+    From the iconic skyline of Manhattan to the vibrant streets of Brooklyn, New York pulses with energy.
+    Yellow taxis weave through bustling avenues while millions of stories unfold in every neighborhood.
     
-    Farmers tend to their fields with the wisdom passed down through generations.
-    In the village square, elders share stories while young families gather for evening meals.
-    This is where community still means something, where tradition meets tomorrow.`;
+    Broadway lights illuminate the night as the subway carries dreamers to their destinations.
+    In Central Park, moments of peace exist within the urban symphony.
+    This is where ambition meets opportunity, where legends are born and anything is possible.`;
 
   console.log('📝 Input Text:');
   console.log(inputText);

@@ -42,16 +42,28 @@ export const properReelsWorkflow = createWorkflow({
     const voiceResult = getStepResult(voiceGenerationStep);
     let voiceText = inputData.text; // Use original input as fallback
     
-    // Try to extract the actual narration text
+    // Try to extract the actual narration text with robust JSON parsing
     if (voiceResult && typeof voiceResult === 'object' && 'text' in voiceResult) {
       try {
+        // Try direct parsing first
         const parsed = JSON.parse(voiceResult.text as string);
         if (parsed && parsed.text) {
           voiceText = parsed.text;
         }
-      } catch (e) {
-        // Use original input text as fallback
-        voiceText = inputData.text;
+      } catch (parseError) {
+        // Try to extract JSON portion from mixed text with better regex
+        try {
+          const jsonMatch = (voiceResult.text as string).match(/\{(?:[^{}]|{[^}]*})*\}/);
+          if (jsonMatch) {
+            const parsed = JSON.parse(jsonMatch[0]);
+            if (parsed && parsed.text) {
+              voiceText = parsed.text;
+            }
+          }
+        } catch (secondParseError) {
+          console.log(`Could not extract narration text, using original input`);
+          voiceText = inputData.text;
+        }
       }
     }
     
@@ -140,9 +152,10 @@ export const properReelsWorkflow = createWorkflow({
               audioPath = parsed.audioPath;
             }
           } catch (parseError) {
-            // Try to extract JSON portion from mixed text
+            // Try to extract JSON portion from mixed text with better regex
             try {
-              const jsonMatch = voiceResult.text.match(/\{[^}]*"audioPath"[^}]*\}/);
+              // Look for JSON blocks within the text, allowing for nested braces
+              const jsonMatch = voiceResult.text.match(/\{(?:[^{}]|{[^}]*})*\}/);
               if (jsonMatch) {
                 const parsed = JSON.parse(jsonMatch[0]);
                 if (parsed && 'audioPath' in parsed) {
@@ -245,19 +258,28 @@ export const properReelsWorkflow = createWorkflow({
       
       const findLatestFile = (directory: string, pattern: string): string | null => {
         try {
-          const fullDir = path.join(process.cwd(), directory);
-          if (!fs.existsSync(fullDir)) return null;
+          // Handle both dev (.mastra/output) and production paths
+          const possibleDirs = [
+            path.join(process.cwd(), directory),
+            path.join(process.cwd(), '../../', directory), // For dev environment
+          ];
           
-          const files = fs.readdirSync(fullDir)
-            .filter((file: string) => file.includes(pattern))
-            .map((file: string) => ({
-              name: file,
-              path: path.join(fullDir, file),
-              mtime: fs.statSync(path.join(fullDir, file)).mtime
-            }))
-            .sort((a: any, b: any) => b.mtime.getTime() - a.mtime.getTime());
+          for (const fullDir of possibleDirs) {
+            if (!fs.existsSync(fullDir)) continue;
+            
+            const files = fs.readdirSync(fullDir)
+              .filter((file: string) => file.includes(pattern))
+              .map((file: string) => ({
+                name: file,
+                path: path.join(fullDir, file),
+                mtime: fs.statSync(path.join(fullDir, file)).mtime
+              }))
+              .sort((a: any, b: any) => b.mtime.getTime() - a.mtime.getTime());
+            
+            if (files.length > 0) return files[0].path;
+          }
           
-          return files.length > 0 ? files[0].path : null;
+          return null;
         } catch (error) {
           console.error(`Error finding latest file in ${directory}:`, error);
           return null;

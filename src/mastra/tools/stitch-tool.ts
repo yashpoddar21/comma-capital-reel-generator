@@ -55,16 +55,24 @@ export const stitchTool = createTool({
 
       console.log(`🔄 Running ffmpeg to combine audio and video...`);
 
+      // Check if ffmpeg is available with explicit path
+      const ffmpegPath = '/usr/local/bin/ffmpeg';
+      const ffprobePath = '/usr/local/bin/ffprobe';
+      
+      if (!fs.existsSync(ffmpegPath)) {
+        throw new Error('FFmpeg not found. Please install ffmpeg: brew install ffmpeg');
+      }
+
       // Get duration of both files first to determine best strategy
       let audioDuration = 0;
       let videoDuration = 0;
       
       try {
-        const audioProbeCmd = `ffprobe -v quiet -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "${audioPath}"`;
+        const audioProbeCmd = `${ffprobePath} -v quiet -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "${audioPath}"`;
         const audioOutput = execSync(audioProbeCmd, { encoding: 'utf8' });
         audioDuration = parseFloat(audioOutput.trim());
         
-        const videoProbeCmd = `ffprobe -v quiet -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "${videoPath}"`;
+        const videoProbeCmd = `${ffprobePath} -v quiet -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "${videoPath}"`;
         const videoOutput = execSync(videoProbeCmd, { encoding: 'utf8' });
         videoDuration = parseFloat(videoOutput.trim());
         
@@ -81,7 +89,7 @@ export const stitchTool = createTool({
         // Small difference: Use the longer duration and let shorter one loop/extend
         console.log(`✅ Small duration difference (${durationDiff.toFixed(1)}s), using longer duration strategy`);
         ffmpegCommand = [
-          'ffmpeg',
+          ffmpegPath,
           '-y', // Overwrite output file
           '-i', `"${videoPath}"`, // Video input
           '-i', `"${audioPath}"`, // Audio input
@@ -95,7 +103,7 @@ export const stitchTool = createTool({
         // Large difference: Use shortest to avoid awkward gaps
         console.log(`⚠️ Large duration difference (${durationDiff.toFixed(1)}s), using shortest duration strategy`);
         ffmpegCommand = [
-          'ffmpeg',
+          ffmpegPath,
           '-y', // Overwrite output file
           '-i', `"${videoPath}"`, // Video input
           '-i', `"${audioPath}"`, // Audio input
